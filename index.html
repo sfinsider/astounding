@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTOUNDING — A Century of Science Fiction 1926–2026</title>
+<meta name="description" content="A Century of Science Fiction 1926–2026. Explore the eras that defined the genre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Share+Tech+Mono&family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=VT323&family=DM+Sans:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-playfair: 'Playfair Display';
+    --font-libre-baskerville: 'Libre Baskerville';
+    --font-share-tech-mono: 'Share Tech Mono';
+    --font-bebas-neue: 'Bebas Neue';
+    --font-cormorant: 'Cormorant Garamond';
+    --font-eb-garamond: 'EB Garamond';
+    --font-vt323: 'VT323';
+    --font-dm-sans: 'DM Sans';
+    --font-plus-jakarta: 'Plus Jakarta Sans';
+    --font-courier-prime: 'Courier Prime';
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #111111;
+    overflow: hidden;
+  }
+  button { font: inherit; }
+  img { -webkit-user-drag: none; user-select: none; }
+
+  .mobile-only { position: relative; }
+  @media (min-width: 768px) {
+    .mobile-only { display: none; }
+  }
+  .desktop-only { display: none; }
+  @media (min-width: 768px) {
+    .desktop-only { display: flex; }
+  }
+
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes ticker-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes orbit-rotate {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  @keyframes pulse-scale {
+    0%, 100% { transform: scale(1);   opacity: 0.15; }
+    50%       { transform: scale(1.12); opacity: 0.08; }
+  }
+  @keyframes leaf-float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+  }
+  @keyframes pill-flash {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.2; }
+  }
+  @keyframes finale-fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div id="splash-center">
+    <img src="astounding_splash.png" alt="ASTOUNDING" id="splash-img">
+    <div id="splash-text">PRESS ANY KEY TO SF100</div>
+  </div>
+  <div id="splash-credit">Idea &amp; prompts by Andras Kanai</div>
+</div>
+
+<div id="app" style="display:none;">
+  <audio id="bgm" loop style="display:none;">
+    <source src="astounding_music01.mp3" type="audio/mpeg">
+  </audio>
+
+  <header id="header">
+    <span id="logo">ASTOUNDING</span>
+    <div id="header-right">
+      <span id="mute-label">Enable Music</span>
+      <button id="mute-btn" aria-label="Unmute">🔇</button>
+      <div class="mobile-only" id="menu-wrap">
+        <button id="menu-btn" aria-label="Menu">⋯</button>
+        <div id="menu-dropdown" style="display:none;">
+          <button id="menu-broadcast-btn">◉ Broadcast Storm</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="monitor" role="region" aria-label="Channel monitor">
+    <div id="blackout" style="display:none;">
+      <span class="finale-line" id="finale-1" style="display:none;">100 YEARS.</span>
+      <span class="finale-line" id="finale-2" style="display:none;">ONE GENRE.</span>
+      <span class="finale-line" id="finale-3" style="display:none;">STILL TRANSMITTING.</span>
+    </div>
+
+    <div id="channels"></div>
+
+    <div id="info-overlay" data-info-overlay style="display:none;">
+      <p id="info-meta"></p>
+      <p id="info-tagline"></p>
+      <hr id="info-hr">
+      <p id="info-summary"></p>
+    </div>
+
+    <button id="info-btn" aria-label="Open channel info">&#9432;</button>
+  </div>
+
+  <div id="ticker-wrap">
+    <div id="ticker" role="marquee" aria-label="Ticker">
+      <div id="ticker-track"></div>
+    </div>
+  </div>
+
+  <nav id="pillbar" aria-label="Channel selector"></nav>
+</div>
+
+<script>
+'use strict';
+
+var CHANNELS = [
+  {
+    id: 'ch01', label: 'CH01', years: '1926–40', era: 'Amazing Stories Era',
+    bgImage: 'https://i.imgur.com/632tBeY.png', bgOverlay: 'rgba(242,232,213,0.93)',
+    activeWork: { borderColor: '#8B1A1A', titleColor: '#8B1A1A', bg: 'rgba(139,26,26,0.08)' },
+    theme: { bg: '#F2E8D5', primaryText: '#3D2B1F', accent: '#8B1A1A', secondaryText: '#6B4B3B', borderColor: '#8B1A1A', quoteBg: '#E8DCCA' },
+    displayFont: 'var(--font-playfair)', bodyFont: 'var(--font-libre-baskerville)',
+    headline: 'THE BIRTH OF A GENRE', subtitle: 'Amazing Stories, April 1926',
+    works: [
+      { title: 'We', author: 'Zamyatin', year: 1924 },
+      { title: 'The Metal Giants', author: 'Hamilton', year: 1926 },
+      { title: 'The Skylark of Space', author: 'E.E. Smith', year: 1928 }
+    ],
+    quote: 'By "scientifiction" I mean the Jules Verne, H. G. Wells and Edgar Allan Poe type of story.',
+    quoteAttrib: 'Hugo Gernsback',
+    ticker: 'We · The Metal Giants · The Skylark of Space · Brave New World · R.U.R. · When Worlds Collide',
+    tagline: 'Hugo Gernsback lights the fuse.',
+    summary: 'The birth of science fiction as a genre. Hugo Gernsback coined the term "scientifiction" and launched Amazing Stories in 1926. Writers dreamed of rockets, robots, and rational futures.'
+  },
+  {
+    id: 'ch02', label: 'CH02', years: '1940–60', era: 'Golden Age',
+    bgImage: '', bgOverlay: 'rgba(0,27,46,0.92)',
+    activeWork: { borderColor: '#FFD166', titleColor: '#FFD166', bg: 'rgba(255,209,102,0.08)' },
+    theme: { bg: '#001B2E', primaryText: '#F0F4FF', accent: '#FFD166', secondaryText: '#8AB4D4', borderColor: '#FFD166', quoteBg: '#00111E' },
+    displayFont: 'var(--font-share-tech-mono)', bodyFont: 'var(--font-courier-prime)',
+    headline: 'THE GOLDEN AGE', subtitle: 'Logic. Science. Order. The future is rational.',
+    works: [
+      { title: 'Foundation', author: 'Asimov', year: 1951 },
+      { title: "Childhood's End", author: 'Clarke', year: 1953 },
+      { title: 'The Demolished Man', author: 'Bester', year: 1953 }
+    ],
+    quote: 'A good science fiction story should be able to predict not the automobile but the traffic jam.',
+    quoteAttrib: 'Frederik Pohl',
+    ticker: "Foundation · Childhood's End · The Demolished Man · More Than Human · The Martian Chronicles · I, Robot",
+    tagline: 'Campbell, Asimov, Clarke. The holy trinity.',
+    summary: 'The Golden Age defined what science fiction could be. Asimov gave us robots and galactic empires. Clarke reached for the stars. Campbell edited Astounding and shaped a generation.'
+  },
+  {
+    id: 'ch03', label: 'CH03', years: '1960–75', era: 'New Wave',
+    bgImage: 'https://i.imgur.com/3spIO61.png', bgOverlay: 'rgba(26,5,51,0.92)',
+    activeWork: { borderColor: '#BF5FFF', titleColor: '#BF5FFF', bg: 'rgba(191,95,255,0.08)' },
+    theme: { bg: '#1A0533', primaryText: '#D4AAFF', accent: '#BF5FFF', secondaryText: '#A070DD', borderColor: '#BF5FFF', quoteBg: '#110022' },
+    displayFont: 'var(--font-cormorant)', bodyFont: 'var(--font-eb-garamond)',
+    headline: 'THE NEW WAVE', subtitle: 'SF discovers the human mind.',
+    works: [
+      { title: 'The Left Hand of Darkness', author: 'Le Guin', year: 1969 },
+      { title: 'Slaughterhouse-Five', author: 'Vonnegut', year: 1969 },
+      { title: 'The Female Man', author: 'Russ', year: 1975 }
+    ],
+    quote: 'The only way to predict the future is to have power to shape it.',
+    quoteAttrib: 'Ursula K. Le Guin',
+    ticker: 'The Left Hand of Darkness · Slaughterhouse-Five · Dune · Do Androids Dream · The Female Man · Ubik',
+    tagline: 'Inner space is the new frontier.',
+    summary: 'The New Wave broke every rule. Writers turned inward, exploring psychology, politics, and the limits of language. Le Guin reimagined gender. Vonnegut made SF literary.'
+  },
+  {
+    id: 'ch04', label: 'CH04', years: '1975–95', era: 'Cyberpunk',
+    bgImage: 'https://i.imgur.com/Iwp38Sh.jpeg', bgOverlay: 'rgba(0,0,0,0.75)',
+    activeWork: { borderColor: '#00FFFF', titleColor: '#00FFFF', bg: 'rgba(0,255,255,0.08)' },
+    theme: { bg: '#000000', primaryText: '#00FF41', accent: '#00FFFF', secondaryText: '#00FFFF', borderColor: '#00FFFF', quoteBg: '#000000' },
+    displayFont: 'var(--font-share-tech-mono)', bodyFont: 'var(--font-vt323)',
+    headline: 'CYBERPUNK', subtitle: 'The sky above the port was the color of television.',
+    works: [
+      { title: 'Neuromancer', author: 'Gibson', year: 1984 },
+      { title: 'Snow Crash', author: 'Stephenson', year: 1992 },
+      { title: 'Schismatrix', author: 'Sterling', year: 1985 }
+    ],
+    quote: 'Cyberspace. A consensual hallucination experienced daily by billions.',
+    quoteAttrib: 'William Gibson',
+    ticker: 'Neuromancer · Burning Chrome · Snow Crash · Schismatrix · Blood Music · Virtual Light',
+    tagline: 'High tech. Low life. Gibson plugs in.',
+    summary: "Cyberpunk plugged humanity into the machine. Gibson's Neuromancer invented cyberspace. Sterling mapped the near future. High technology met low life on rain-soaked neon streets."
+  },
+  {
+    id: 'ch05', label: 'CH05', years: '1995–12', era: 'After the Fall',
+    bgImage: '', bgOverlay: 'rgba(13,17,23,0.93)',
+    activeWork: { borderColor: '#58A6FF', titleColor: '#58A6FF', bg: 'rgba(88,166,255,0.08)' },
+    theme: { bg: '#0D1117', primaryText: '#E6EDF3', accent: '#58A6FF', secondaryText: '#8B949E', borderColor: '#58A6FF', quoteBg: '#0D1117' },
+    displayFont: 'var(--font-dm-sans)', bodyFont: 'var(--font-dm-sans)',
+    headline: 'AFTER THE FALL', subtitle: '9/11. The internet. The end of optimism.',
+    works: [
+      { title: 'The Road', author: 'McCarthy', year: 2006 },
+      { title: 'Perdido Street Station', author: 'Miéville', year: 2000 },
+      { title: 'Oryx and Crake', author: 'Atwood', year: 2003 }
+    ],
+    quote: 'You have to carry the fire.',
+    quoteAttrib: 'Cormac McCarthy, The Road (2006)',
+    ticker: 'The Road · Perdido Street Station · Oryx and Crake · The City & The City · Blindsight · Anathem',
+    tagline: 'The future got complicated. SF gets serious.',
+    summary: 'After optimism collapsed, SF got serious. The Road mapped the end of everything. Miéville built impossible cities. Atwood warned us about the world we were already building.'
+  },
+  {
+    id: 'ch06', label: 'CH06', years: '2012–26', era: 'New Voices',
+    bgImage: 'https://i.imgur.com/0aNqdIo.jpeg', bgOverlay: 'rgba(13,40,24,0.88)',
+    activeWork: { borderColor: '#FFD166', titleColor: '#FFD166', bg: 'rgba(255,209,102,0.08)' },
+    theme: { bg: '#0D2818', primaryText: '#F0EBD8', accent: '#FFD166', secondaryText: '#52B788', borderColor: '#FFD166', quoteBg: '#0A1F12' },
+    displayFont: 'var(--font-plus-jakarta)', bodyFont: 'var(--font-plus-jakarta)',
+    headline: 'NEW VOICES', subtitle: 'Diverse, global, urgent. SF grows up.',
+    works: [
+      { title: 'The Fifth Season', author: 'Jemisin', year: 2015 },
+      { title: 'The Three-Body Problem', author: 'Liu Cixin', year: 2008 },
+      { title: 'A Long Way to a Small Angry Planet', author: 'Chambers', year: 2014 }
+    ],
+    quote: 'There are so many ways to be human.',
+    quoteAttrib: 'Becky Chambers',
+    ticker: 'The Fifth Season · The Three-Body Problem · A Long Way to a Small Angry Planet · Ancillary Justice · Exhalation · Piranesi',
+    tagline: 'Jemisin, Liu, Chambers. The future belongs to everyone.',
+    summary: 'New voices claimed the future. Jemisin shattered conventions and won three Hugos in a row. Liu brought Chinese SF to the world. Chambers reminded us that space could be kind.'
+  }
+];
+
+var HEADLINE_SIZES = {
+  ch01: 'clamp(20px, 4.5vw, 28px)',
+  ch02: 'clamp(20px, 4.5vw, 26px)',
+  ch03: 'clamp(22px, 5vw, 30px)',
+  ch04: 'clamp(18px, 4vw, 24px)',
+  ch05: 'clamp(20px, 4.5vw, 26px)',
+  ch06: 'clamp(20px, 4.5vw, 26px)'
+};
+
+function el(tag, attrs, children) {
+  var e = document.createElement(tag);
+  if (attrs) {
+    for (var k in attrs) {
+      if (k === 'style') { Object.assign(e.style, attrs.style); }
+      else if (k === 'html') { e.innerHTML = attrs.html; }
+      else if (k === 'text') { e.textContent = attrs.text; }
+      else { e.setAttribute(k, attrs[k]); }
+    }
+  }
+  (children || []).forEach(function (c) { if (c) e.appendChild(c); });
+  return e;
+}
+
+// ── Decorations ──────────────────────────────────────────────
+function orbitDecoration() {
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', '120'); svg.setAttribute('height', '80');
+  svg.setAttribute('viewBox', '0 0 120 80'); svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  Object.assign(svg.style, {
+    position: 'absolute', top: '10px', right: '10px', opacity: '0.4',
+    animation: 'orbit-rotate 20s linear infinite', transformOrigin: '60px 40px',
+    pointerEvents: 'none', zIndex: '3'
+  });
+  [[56, 36], [40, 25], [24, 14], [10, 6]].forEach(function (r) {
+    var e2 = document.createElementNS(svgNS, 'ellipse');
+    e2.setAttribute('cx', '60'); e2.setAttribute('cy', '40');
+    e2.setAttribute('rx', r[0]); e2.setAttribute('ry', r[1]);
+    e2.setAttribute('stroke', '#FFD166'); e2.setAttribute('stroke-width', '1');
+    svg.appendChild(e2);
+  });
+  return svg;
+}
+
+function pulseDecoration() {
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', '220'); svg.setAttribute('height', '220');
+  svg.setAttribute('viewBox', '0 0 220 220'); svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  Object.assign(svg.style, {
+    position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+    pointerEvents: 'none', animation: 'pulse-scale 4s ease-in-out infinite', zIndex: '3'
+  });
+  [100, 76, 52, 28].forEach(function (r) {
+    var c = document.createElementNS(svgNS, 'circle');
+    c.setAttribute('cx', '110'); c.setAttribute('cy', '110'); c.setAttribute('r', r);
+    c.setAttribute('stroke', '#BF5FFF'); c.setAttribute('stroke-width', '1');
+    svg.appendChild(c);
+  });
+  return svg;
+}
+
+function leafDecoration() {
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var frag = document.createDocumentFragment();
+  var positions = [
+    { top: '-10px', left: '-10px', rotate: 0, delay: '0s' },
+    { top: '-10px', right: '-10px', rotate: 45, delay: '2s' },
+    { bottom: '10px', left: '-10px', rotate: -45, delay: '4s' },
+    { bottom: '10px', right: '-10px', rotate: 90, delay: '6s' }
+  ];
+  positions.forEach(function (p) {
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', '36'); svg.setAttribute('height', '36');
+    svg.setAttribute('viewBox', '0 0 36 36'); svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    var style = {
+      position: 'absolute', pointerEvents: 'none', opacity: '0.55',
+      transform: 'rotate(' + p.rotate + 'deg)',
+      animation: 'leaf-float 8s ease-in-out infinite',
+      animationDelay: p.delay, zIndex: '3'
+    };
+    if (p.top) style.top = p.top; if (p.bottom) style.bottom = p.bottom;
+    if (p.left) style.left = p.left; if (p.right) style.right = p.right;
+    Object.assign(svg.style, style);
+    var path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', 'M18 2 C18 2 34 10 34 22 C34 30 26 34 18 34 C10 34 2 30 2 22 C2 10 18 2 18 2Z');
+    path.setAttribute('fill', '#52B788');
+    var line = document.createElementNS(svgNS, 'line');
+    line.setAttribute('x1', '18'); line.setAttribute('y1', '4');
+    line.setAttribute('x2', '18'); line.setAttribute('y2', '32');
+    line.setAttribute('stroke', '#0D2818'); line.setAttribute('stroke-width', '1'); line.setAttribute('opacity', '0.5');
+    svg.appendChild(path); svg.appendChild(line);
+    frag.appendChild(svg);
+  });
+  return frag;
+}
+
+function crtOverlay() {
+  return el('div', {
+    'aria-hidden': 'true',
+    style: {
+      position: 'absolute', inset: '0', pointerEvents: 'none',
+      background: 'repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,255,65,0.03) 1px, rgba(0,255,65,0.03) 2px)',
+      zIndex: '5'
+    }
+  }, []);
+}
+
+// ── Build one channel's monitor content ─────────────────────
+function buildChannelContent(channel) {
+  var isCh02 = channel.id === 'ch02';
+  var isCh03 = channel.id === 'ch03';
+  var isCh04 = channel.id === 'ch04';
+  var isCh05 = channel.id === 'ch05';
+  var isCh06 = channel.id === 'ch06';
+  var theme = channel.theme, aw = channel.activeWork;
+
+  var wrap = el('div', {
+    'data-channel': channel.id,
+    'aria-hidden': 'true',
+    style: {
+      position: 'absolute', inset: '0', color: theme.primaryText,
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      padding: isCh04 ? '32px 18px 16px 18px' : '16px 18px',
+      opacity: '0', filter: 'blur(10px)',
+      transition: 'opacity 150ms ease, filter 150ms ease', overflow: 'hidden'
+    }
+  }, []);
+
+  if (channel.bgImage) {
+    wrap.appendChild(el('img', {
+      src: channel.bgImage, alt: '', 'aria-hidden': 'true', loading: 'eager',
+      style: { objectFit: 'cover', position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: '0' }
+    }, []));
+  }
+
+  wrap.appendChild(el('div', {
+    'aria-hidden': 'true',
+    style: { position: 'absolute', inset: '0', background: channel.bgImage ? channel.bgOverlay : theme.bg, zIndex: '1' }
+  }, []));
+
+  if (isCh02) wrap.appendChild(orbitDecoration());
+  if (isCh03) wrap.appendChild(pulseDecoration());
+  if (isCh04) wrap.appendChild(crtOverlay());
+  if (isCh06) wrap.appendChild(leafDecoration());
+
+  wrap.appendChild(el('p', {
+    text: channel.label + ' · ' + channel.years + ' · ' + channel.era.toUpperCase(),
+    style: {
+      font: 'inherit', fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '10px',
+      color: isCh04 ? '#00FFFF' : theme.accent, textTransform: 'uppercase', letterSpacing: '0.12em',
+      marginBottom: '8px', marginTop: '0', textAlign: 'center', zIndex: '2', position: 'relative'
+    }
+  }, []));
+
+  wrap.appendChild(el('h2', {
+    text: channel.headline,
+    style: {
+      fontFamily: channel.displayFont + ', serif',
+      fontStyle: isCh03 ? 'italic' : 'normal',
+      fontWeight: (isCh05 || isCh06) ? '500' : (isCh02 ? '400' : ''),
+      fontSize: HEADLINE_SIZES[channel.id] || 'clamp(20px, 4.5vw, 28px)',
+      color: isCh04 ? '#00FF41' : theme.primaryText, textAlign: 'center', margin: '0 0 4px 0',
+      lineHeight: '1.15', letterSpacing: isCh04 ? '0.06em' : (isCh02 ? '0.04em' : '0'),
+      zIndex: '2', position: 'relative'
+    }
+  }, []));
+
+  wrap.appendChild(el('p', {
+    text: channel.subtitle,
+    style: {
+      fontFamily: isCh04 ? 'var(--font-vt323), monospace' : (isCh02 ? 'var(--font-courier-prime), serif' : channel.bodyFont + ', sans-serif'),
+      fontStyle: (isCh02 || isCh03) ? 'italic' : 'normal',
+      fontSize: isCh04 ? '16px' : '12px',
+      color: isCh04 ? '#00FFFF' : theme.secondaryText,
+      marginBottom: '14px', marginTop: '0', textAlign: 'center', zIndex: '2', position: 'relative'
+    }
+  }, []));
+
+  var worksWrap = el('div', {
+    style: { width: '100%', maxWidth: '340px', display: 'flex', flexDirection: 'column', marginBottom: '14px', zIndex: '2', position: 'relative' }
+  }, []);
+  channel.works.forEach(function (work, idx) {
+    var item = el('div', {
+      style: {
+        display: 'block', width: '100%', minHeight: '44px',
+        borderLeft: '3px solid ' + aw.borderColor,
+        borderBottom: idx < channel.works.length - 1 ? '1px solid ' + theme.borderColor + '22' : 'none',
+        background: 'transparent',
+        boxShadow: (isCh02 || isCh04) ? ('0 0 6px ' + theme.borderColor + 'aa') : 'none',
+        paddingLeft: '10px', paddingTop: '8px', paddingBottom: '8px'
+      }
+    }, []);
+    item.appendChild(el('span', {
+      text: work.title,
+      style: {
+        fontFamily: (isCh04 || isCh02) ? 'var(--font-share-tech-mono), monospace' : channel.bodyFont + ', sans-serif',
+        fontSize: isCh04 ? '14px' : '13px', color: theme.accent,
+        fontWeight: (isCh02 || isCh04) ? '400' : '700', display: 'block',
+        letterSpacing: (isCh02 || isCh04) ? '0.03em' : '0'
+      }
+    }, []));
+    item.appendChild(el('span', {
+      text: work.author + ', ' + work.year,
+      style: {
+        fontFamily: isCh04 ? 'var(--font-vt323), monospace' : (isCh02 ? 'var(--font-courier-prime), serif' : channel.bodyFont + ', sans-serif'),
+        fontSize: isCh04 ? '15px' : '11px', color: theme.secondaryText
+      }
+    }, []));
+    worksWrap.appendChild(item);
+  });
+  wrap.appendChild(worksWrap);
+
+  var quoteEl = el('blockquote', {
+    style: {
+      background: theme.quoteBg, borderLeft: '3px solid ' + theme.accent,
+      boxShadow: isCh02 ? ('0 0 6px ' + theme.accent + '55') : (isCh04 ? ('0 0 5px ' + theme.accent + '44') : 'none'),
+      padding: isCh04 ? '6px 10px' : '8px 12px', maxWidth: '340px', width: '100%', margin: '0',
+      borderRadius: '3px', zIndex: '2', position: 'relative'
+    }
+  }, []);
+  quoteEl.appendChild(el('p', {
+    html: '“' + channel.quote + '”',
+    style: {
+      fontFamily: isCh04 ? 'var(--font-vt323), monospace' : (isCh02 ? 'var(--font-courier-prime), serif' : channel.bodyFont + ', sans-serif'),
+      fontStyle: (isCh02 || isCh03) ? 'italic' : 'normal',
+      fontSize: isCh04 ? '13px' : '11px', color: theme.secondaryText, lineHeight: '1.5', margin: '0 0 4px 0'
+    }
+  }, []));
+  quoteEl.appendChild(el('cite', {
+    text: '— ' + channel.quoteAttrib,
+    style: {
+      fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '9px',
+      color: theme.accent, fontStyle: 'normal', letterSpacing: '0.06em'
+    }
+  }, []));
+  wrap.appendChild(quoteEl);
+
+  return wrap;
+}
+
+// ── App state & controller ───────────────────────────────────
+var state = {
+  activeId: 'ch01',
+  visibleId: 'ch01',
+  muted: true,
+  infoOpen: false,
+  menuOpen: false,
+  isInitiated: false,
+  broadcastPhase: 'idle',
+  pillsFlashing: false,
+  tickerOverride: null,
+  finaleLines: 0,
+  preChannelId: 'ch01'
+};
+
+var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var els = {
+  splash: document.getElementById('splash'),
+  app: document.getElementById('app'),
+  bgm: document.getElementById('bgm'),
+  header: document.getElementById('header'),
+  muteLabel: document.getElementById('mute-label'),
+  muteBtn: document.getElementById('mute-btn'),
+  menuWrap: document.getElementById('menu-wrap'),
+  menuBtn: document.getElementById('menu-btn'),
+  menuDropdown: document.getElementById('menu-dropdown'),
+  menuBroadcastBtn: document.getElementById('menu-broadcast-btn'),
+  monitor: document.getElementById('monitor'),
+  blackout: document.getElementById('blackout'),
+  finale1: document.getElementById('finale-1'),
+  finale2: document.getElementById('finale-2'),
+  finale3: document.getElementById('finale-3'),
+  channels: document.getElementById('channels'),
+  infoOverlay: document.getElementById('info-overlay'),
+  infoMeta: document.getElementById('info-meta'),
+  infoTagline: document.getElementById('info-tagline'),
+  infoHr: document.getElementById('info-hr'),
+  infoSummary: document.getElementById('info-summary'),
+  infoBtn: document.getElementById('info-btn'),
+  tickerWrap: document.getElementById('ticker-wrap'),
+  tickerTrack: document.getElementById('ticker-track'),
+  pillbar: document.getElementById('pillbar')
+};
+
+var channelEls = {};
+
+function channelById(id) {
+  for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i].id === id) return CHANNELS[i];
+  return CHANNELS[0];
+}
+
+function buildStaticLayout() {
+  // header
+  Object.assign(els.header.style, {
+    height: '56px', flexShrink: '0', background: '#1A1A1A', display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', paddingInline: '12px'
+  });
+  var logo = document.getElementById('logo');
+  Object.assign(logo.style, {
+    fontFamily: 'var(--font-bebas-neue), sans-serif', fontSize: '28px', color: '#FFFFFF',
+    letterSpacing: '0.06em', lineHeight: '1'
+  });
+  var headerRight = document.getElementById('header-right');
+  Object.assign(headerRight.style, { display: 'flex', gap: '8px', alignItems: 'center' });
+  Object.assign(els.muteLabel.style, {
+    fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '11px', color: '#A0A0A0',
+    letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap'
+  });
+  Object.assign(els.muteBtn.style, {
+    width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    background: 'transparent', border: 'none', cursor: 'pointer', color: '#A0A0A0', fontSize: '18px'
+  });
+  Object.assign(els.menuBtn.style, {
+    width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    background: 'transparent', border: 'none', cursor: 'pointer', color: '#A0A0A0', fontSize: '20px'
+  });
+  Object.assign(els.menuDropdown.style, {
+    position: 'absolute', top: '48px', right: '0', background: '#2A2A2A', borderRadius: '6px',
+    padding: '8px 0', minWidth: '160px', zIndex: '100', boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
+  });
+  Object.assign(els.menuBroadcastBtn.style, {
+    width: '100%', padding: '10px 16px', background: 'transparent', border: 'none', cursor: 'pointer',
+    color: '#FFFFFF', fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '12px', textAlign: 'left'
+  });
+
+  // monitor
+  Object.assign(els.monitor.style, {
+    flex: '1', margin: '8px 8px 0', borderRadius: '8px', overflow: 'hidden', position: 'relative', minHeight: '0'
+  });
+  Object.assign(els.blackout.style, {
+    position: 'absolute', inset: '0', background: '#000000', zIndex: '50',
+    display: 'none', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px'
+  });
+  [els.finale1, els.finale2, els.finale3].forEach(function (f) {
+    Object.assign(f.style, {
+      fontFamily: 'var(--font-bebas-neue), sans-serif', fontSize: 'clamp(48px, 10vw, 64px)',
+      color: '#FFFFFF', letterSpacing: '0.05em', textAlign: 'center', width: '100%'
+    });
+  });
+
+  Object.assign(els.channels.style, { position: 'absolute', inset: '0' });
+  CHANNELS.forEach(function (ch) {
+    var node = buildChannelContent(ch);
+    channelEls[ch.id] = node;
+    els.channels.appendChild(node);
+  });
+
+  Object.assign(els.infoOverlay.style, {
+    position: 'absolute', bottom: '0', left: '0', right: '0', height: '40%',
+    padding: '20px', zIndex: '30', display: 'none', flexDirection: 'column', gap: '8px', overflowY: 'auto'
+  });
+  els.infoOverlay.className = 'hide-scrollbar';
+  Object.assign(els.infoMeta.style, {
+    fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '10px',
+    textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0', lineHeight: '1.4'
+  });
+  Object.assign(els.infoTagline.style, {
+    fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '12px', margin: '0', lineHeight: '1.4'
+  });
+  Object.assign(els.infoHr.style, { border: 'none', margin: '0' });
+  Object.assign(els.infoSummary.style, { fontSize: '14px', lineHeight: '1.6', margin: '0' });
+
+  Object.assign(els.infoBtn.style, {
+    position: 'absolute', bottom: '12px', right: '12px', width: '40px', height: '40px', borderRadius: '50%',
+    cursor: 'pointer', fontSize: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    zIndex: '40', transition: 'background 150ms ease, color 150ms ease'
+  });
+
+  // ticker
+  Object.assign(els.tickerWrap.style, { margin: '8px 8px 0', flexShrink: '0' });
+  Object.assign(els.tickerWrap.querySelector('#ticker').style, {
+    height: '36px', background: '#1A1A1A', display: 'flex', alignItems: 'center', flexShrink: '0', overflow: 'hidden', position: 'relative'
+  });
+  Object.assign(els.tickerTrack.style, {
+    fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '13px', color: '#FFFFFF',
+    letterSpacing: '0.04em', display: 'inline-block', whiteSpace: 'nowrap', animation: 'ticker-scroll 28s linear infinite'
+  });
+
+  // pillbar
+  Object.assign(els.pillbar.style, {
+    height: '64px', flexShrink: '0', background: '#1A1A1A', display: 'flex', alignItems: 'center',
+    overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', gap: '6px', paddingInline: '10px',
+    scrollbarWidth: 'none'
+  });
+  els.pillbar.className = 'hide-scrollbar';
+
+  CHANNELS.forEach(function (ch) {
+    var pill = el('button', {
+      'aria-label': ch.label + ' ' + ch.years + ' ' + ch.era,
+      style: {
+        scrollSnapAlign: 'center', flexShrink: '0', minWidth: '72px', minHeight: '44px', borderRadius: '6px',
+        border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: '2px', transition: 'background 80ms ease, color 80ms ease', padding: '4px 8px'
+      }
+    }, []);
+    pill.appendChild(el('span', {
+      text: ch.label,
+      style: { fontFamily: 'var(--font-bebas-neue), sans-serif', fontSize: '16px', lineHeight: '1', letterSpacing: '0.05em' }
+    }, []));
+    pill.appendChild(el('span', {
+      text: ch.years,
+      style: { fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '10px', lineHeight: '1', letterSpacing: '0.02em' }
+    }, []));
+    pill.dataset.id = ch.id;
+    pill.addEventListener('click', function () { switchChannel(ch.id); });
+    els.pillbar.appendChild(pill);
+  });
+
+  var broadcastAllBtn = el('button', { class: 'desktop-only', id: 'broadcast-all-btn' }, []);
+  broadcastAllBtn.className = 'desktop-only';
+  Object.assign(broadcastAllBtn.style, {
+    marginLeft: 'auto', flexShrink: '0', minHeight: '44px', borderRadius: '6px',
+    border: '1px solid #C8A96E44', background: '#1A1A1A', color: '#C8A96E', alignItems: 'center',
+    justifyContent: 'center', gap: '6px', padding: '8px 14px', fontFamily: 'var(--font-share-tech-mono), monospace',
+    fontSize: '11px', letterSpacing: '0.05em', transition: 'background 150ms ease'
+  });
+  broadcastAllBtn.innerHTML = '<span style="font-size:14px">◉</span> BROADCAST ALL';
+  broadcastAllBtn.addEventListener('click', function () { startBroadcastStorm(false); });
+  els.pillbar.appendChild(broadcastAllBtn);
+}
+
+function renderTicker() {
+  var ch = channelById(state.activeId);
+  var text = state.tickerOverride != null ? state.tickerOverride : ch.ticker;
+  var doubled = text + '     ·     ' + text + '     ·     ';
+  els.tickerTrack.textContent = doubled + doubled;
+}
+
+function renderPills() {
+  var pills = els.pillbar.querySelectorAll('button[data-id]');
+  pills.forEach(function (pill) {
+    var isActive = pill.dataset.id === state.activeId;
+    pill.style.background = isActive ? '#C8A96E' : '#2A2A2A';
+    pill.style.color = isActive ? '#1A1A1A' : '#A0A0A0';
+    pill.style.cursor = state.broadcastPhase !== 'idle' ? 'default' : 'pointer';
+    pill.style.animation = state.pillsFlashing ? 'pill-flash 200ms ease-in-out 3' : 'none';
+  });
+}
+
+function renderChannelsVisibility() {
+  var showBlackout = state.broadcastPhase === 'blackout' || state.broadcastPhase === 'finale';
+  CHANNELS.forEach(function (ch) {
+    var node = channelEls[ch.id];
+    var visible = ch.id === state.visibleId && !showBlackout;
+    node.style.opacity = visible ? '1' : '0';
+    node.style.filter = visible ? 'blur(0px)' : 'blur(10px)';
+    node.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  });
+}
+
+function renderBlackout() {
+  var showBlackout = state.broadcastPhase === 'blackout' || state.broadcastPhase === 'finale';
+  els.blackout.style.display = showBlackout ? 'flex' : 'none';
+  var showFinale = state.broadcastPhase === 'finale';
+  [[els.finale1, 1], [els.finale2, 2], [els.finale3, 3]].forEach(function (pair) {
+    var f = pair[0], n = pair[1];
+    if (showFinale && state.finaleLines >= n) {
+      f.style.display = 'block';
+      f.style.animation = reducedMotion ? 'none' : 'finale-fade-in 400ms ease forwards';
+    } else {
+      f.style.display = 'none';
+    }
+  });
+}
+
+function renderInfoOverlay() {
+  var ch = channelById(state.activeId);
+  var showBlackout = state.broadcastPhase === 'blackout' || state.broadcastPhase === 'finale';
+  var show = state.infoOpen && !showBlackout;
+  els.infoOverlay.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  var isCh01 = ch.id === 'ch01';
+  els.infoOverlay.style.background = isCh01 ? 'rgba(40,20,10,0.92)' : 'rgba(0,0,0,0.88)';
+  els.infoMeta.textContent = ch.label + ' · ' + ch.years + ' · ' + ch.era.toUpperCase();
+  els.infoMeta.style.color = isCh01 ? '#C4A882' : '#A0A0A0';
+  els.infoTagline.textContent = ch.tagline;
+  els.infoTagline.style.color = isCh01 ? '#E8B89A' : ch.theme.accent;
+  els.infoHr.style.borderTop = '1px solid ' + ch.theme.accent + '44';
+  els.infoSummary.textContent = ch.summary;
+  els.infoSummary.style.fontFamily = ch.bodyFont + ', sans-serif';
+  els.infoSummary.style.color = isCh01 ? '#F2E8D5' : ch.theme.primaryText;
+}
+
+function renderInfoBtn() {
+  var ch = channelById(state.activeId);
+  var showBlackout = state.broadcastPhase === 'blackout' || state.broadcastPhase === 'finale';
+  els.infoBtn.style.display = showBlackout ? 'none' : 'flex';
+  els.infoBtn.style.background = state.infoOpen ? ch.theme.accent : 'rgba(0,0,0,0.55)';
+  els.infoBtn.style.border = '1px solid ' + ch.theme.accent + '66';
+  els.infoBtn.style.color = state.infoOpen ? ch.theme.bg : '#FFFFFF';
+  els.infoBtn.setAttribute('aria-expanded', state.infoOpen ? 'true' : 'false');
+  els.infoBtn.setAttribute('aria-label', state.infoOpen ? 'Close channel info' : 'Open channel info');
+}
+
+function renderMute() {
+  els.muteLabel.textContent = state.muted ? 'Enable Music' : 'Disable Music';
+  els.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+  els.muteBtn.setAttribute('aria-label', state.muted ? 'Unmute' : 'Mute');
+  els.bgm.muted = state.muted;
+}
+
+function renderMenu() {
+  els.menuDropdown.style.display = state.menuOpen ? 'block' : 'none';
+}
+
+function renderPointerEvents() {
+  els.app.style.pointerEvents = state.broadcastPhase !== 'idle' ? 'none' : 'auto';
+}
+
+function renderAll() {
+  renderTicker();
+  renderPills();
+  renderChannelsVisibility();
+  renderBlackout();
+  renderInfoOverlay();
+  renderInfoBtn();
+  renderMute();
+  renderMenu();
+  renderPointerEvents();
+}
+
+function switchChannel(id) {
+  if (id === state.activeId || state.broadcastPhase !== 'idle') return;
+  state.infoOpen = false;
+  state.visibleId = state.activeId;
+  state.activeId = id;
+  renderAll();
+  setTimeout(function () {
+    state.visibleId = id;
+    renderAll();
+  }, 150);
+}
+
+function startBroadcastStorm(fromIntro) {
+  if (state.broadcastPhase !== 'idle') return;
+  state.menuOpen = false;
+  state.infoOpen = false;
+  var returnId = fromIntro ? 'ch01' : state.activeId;
+  state.preChannelId = returnId;
+
+  if (reducedMotion) {
+    state.broadcastPhase = 'finale';
+    state.tickerOverride = '1 9 2 6 · · · 2 0 2 6';
+    state.finaleLines = 3;
+    renderAll();
+    setTimeout(function () {
+      state.broadcastPhase = 'idle';
+      state.tickerOverride = null;
+      state.finaleLines = 0;
+      renderAll();
+    }, 3000);
+    return;
+  }
+
+  state.broadcastPhase = 'flash';
+  state.pillsFlashing = true;
+  renderAll();
+
+  setTimeout(function () {
+    state.pillsFlashing = false;
+    state.broadcastPhase = 'cycle';
+    renderAll();
+
+    var channelIds = CHANNELS.map(function (c) { return c.id; });
+    var cycleIndex = 0;
+    state.activeId = channelIds[0];
+    state.visibleId = channelIds[0];
+    cycleIndex = 1;
+    renderAll();
+
+    var cycleInterval = setInterval(function () {
+      if (cycleIndex >= channelIds.length) {
+        clearInterval(cycleInterval);
+        return;
+      }
+      state.activeId = channelIds[cycleIndex];
+      state.visibleId = channelIds[cycleIndex];
+      renderAll();
+      cycleIndex++;
+    }, 500);
+
+    setTimeout(function () {
+      clearInterval(cycleInterval);
+      state.broadcastPhase = 'blackout';
+      state.tickerOverride = '1 9 2 6 · · · 2 0 2 6';
+      renderAll();
+
+      setTimeout(function () {
+        state.broadcastPhase = 'finale';
+        state.finaleLines = 1;
+        renderAll();
+        setTimeout(function () { state.finaleLines = 2; renderAll(); }, 400);
+        setTimeout(function () { state.finaleLines = 3; renderAll(); }, 800);
+
+        setTimeout(function () {
+          state.broadcastPhase = 'fadeBack';
+          state.activeId = state.preChannelId;
+          state.visibleId = state.preChannelId;
+          state.tickerOverride = null;
+          state.finaleLines = 0;
+          renderAll();
+
+          setTimeout(function () {
+            state.broadcastPhase = 'idle';
+            renderAll();
+          }, 500);
+        }, 4500);
+      }, 2000);
+    }, 3500);
+  }, 500);
+}
+
+// ── Splash / init ─────────────────────────────────────────────
+function initApp() {
+  if (state.isInitiated) return;
+  state.isInitiated = true;
+  state.muted = false;
+  els.splash.style.display = 'none';
+  els.app.style.display = 'flex';
+  window.removeEventListener('click', initApp);
+  window.removeEventListener('keydown', initApp);
+  renderAll();
+  els.bgm.play().catch(function () {});
+
+  var isIntro = !localStorage.getItem('astounding_intro_seen');
+  if (isIntro) {
+    setTimeout(function () {
+      startBroadcastStorm(true);
+      localStorage.setItem('astounding_intro_seen', 'true');
+    }, 1000);
+  }
+}
+
+window.addEventListener('click', initApp);
+window.addEventListener('keydown', initApp);
+
+// ── Static styling ──────────────────────────────────────────────
+Object.assign(els.splash.style, {
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between',
+  height: '100dvh', width: '100%', background: '#000000', cursor: 'pointer', padding: '20px',
+  position: 'fixed', top: '0', left: '0', right: '0', bottom: '0', zIndex: '9999'
+});
+var splashCenter = document.getElementById('splash-center');
+Object.assign(splashCenter.style, {
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: '1', gap: '40px'
+});
+var splashImg = document.getElementById('splash-img');
+Object.assign(splashImg.style, { maxWidth: '90%', maxHeight: '40vh', objectFit: 'contain' });
+var splashText = document.getElementById('splash-text');
+Object.assign(splashText.style, {
+  textAlign: 'center', fontSize: 'clamp(24px, 6vw, 48px)', fontFamily: 'var(--font-bebas-neue), sans-serif',
+  color: '#FFFFFF', letterSpacing: '0.1em', animation: 'pulse 1.5s ease-in-out infinite'
+});
+var splashCredit = document.getElementById('splash-credit');
+Object.assign(splashCredit.style, {
+  alignSelf: 'flex-end', fontFamily: 'var(--font-share-tech-mono), monospace', fontSize: '10px',
+  color: '#666666', letterSpacing: '0.05em', textTransform: 'uppercase'
+});
+
+Object.assign(els.app.style, {
+  flexDirection: 'column', height: '100dvh', width: '100%', background: '#111111', overflow: 'hidden'
+});
+
+buildStaticLayout();
+renderAll();
+
+// ── Interaction handlers ─────────────────────────────────────
+els.muteBtn.addEventListener('click', function () {
+  state.muted = !state.muted;
+  renderMute();
+});
+
+els.menuBtn.addEventListener('click', function () {
+  state.menuOpen = !state.menuOpen;
+  renderMenu();
+});
+
+els.menuBroadcastBtn.addEventListener('click', function () {
+  startBroadcastStorm(false);
+});
+
+els.infoBtn.addEventListener('click', function (e) {
+  e.stopPropagation();
+  state.infoOpen = !state.infoOpen;
+  renderInfoOverlay();
+  renderInfoBtn();
+});
+
+document.getElementById('broadcast-all-btn') && document.getElementById('broadcast-all-btn').addEventListener('click', function () {
+  startBroadcastStorm(false);
+});
+
+els.monitor.addEventListener('click', function (e) {
+  if (state.menuOpen) { state.menuOpen = false; renderMenu(); }
+  if (state.infoOpen && !e.target.closest('[data-info-overlay]')) {
+    state.infoOpen = false;
+    renderInfoOverlay();
+    renderInfoBtn();
+  }
+});
+</script>
+</body>
+</html>
